@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Render the figure region above "Figure N:" caption from a PDF page into SVG. Ideal for vector diagrams so output stays sharp at any
-size. Falls back to scripted raster crop if pdftocairo is missing.
+size. Requires poppler's pdftocairo on PATH.
 
 Usage:
   python extract_svg.py <pdf> <page_1based> <fig_num> <out.svg> [--margin-pt 20]
@@ -10,6 +10,8 @@ Usage:
 import argparse
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 import fitz
@@ -111,10 +113,19 @@ def main():
     os.makedirs(os.path.dirname(args.out) or '.', exist_ok=True)
     info = bgutil.analyze(page, clip)
     bg = bgutil.resolve(args.background, info)
-    rc = os.system(f'pdftocairo -svg "{tmp_pdf}" "{args.out}"')
+    # 用 argv 列表调用，避免 args.out / tmp_pdf 进入 shell 解析（路径含引号或分号时会被注入）。
+    tool = shutil.which('pdftocairo')
+    if not tool:
+        os.unlink(tmp_pdf)
+        sys.exit('ERROR: pdftocairo not found; install poppler '
+                 '(macOS: brew install poppler; Debian/Ubuntu: apt install poppler-utils)')
+    proc = subprocess.run([tool, '-svg', tmp_pdf, args.out],
+                          capture_output=True, text=True)
     os.unlink(tmp_pdf)
-    if rc != 0:
-        sys.exit(f'ERROR: pdftocairo failed ({rc})')
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or '').strip()
+        sys.exit(f'ERROR: pdftocairo failed ({proc.returncode})'
+                 + (f': {detail}' if detail else ''))
     if bg in bgutil.HEX:
         bgutil.svg_add_background(args.out, bg)
     sz = os.path.getsize(args.out)

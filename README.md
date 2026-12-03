@@ -152,7 +152,7 @@ ln -s "$PWD/skills/pdf-figure-extract" ~/.agents/skills/pdf-figure-extract
 | [poppler](https://poppler.freedesktop.org/) | `pdftocairo` SVG 转换 | macOS: `brew install poppler` |
 | [librsvg](https://gitlab.gnome.org/GNOME/librsvg) | `rsvg-convert`（仅 SVG 边界检查） | macOS: `brew install librsvg` |
 
-脚本以 macOS / Linux 为主；Windows 建议使用 WSL 或 Git Bash，并确保 `pdftocairo`、`rsvg-convert` 在 `PATH` 中。
+脚本以 macOS / Linux 为主；Windows 建议使用 WSL 并安装 poppler、librsvg，确保 `pdftocairo`、`rsvg-convert` 在 `PATH` 中。
 
 ## 3. 使用
 
@@ -180,7 +180,7 @@ python "$SKILL_DIR/scripts/extract_svg.py" vllm.pdf 5 5 fig5.svg --clip "318,40,
 python "$SKILL_DIR/scripts/check_border.py" path/to/images/
 ```
 
-自动锚定只支持 `Figure N:` 图注；表格、算法伪代码和公式没有统一的图注结构，用 `--clip` 显式指定区域即可（示例见 1. 能抽取什么）。`--background` 默认 `auto`：论文自带深色底时保留，否则补白底；`transparent` 保持透明，让页面背景透出。
+自动锚定只支持 `Figure N:` 图注；表格、算法伪代码和公式没有统一的图注结构，用 `--clip` 显式指定区域即可（示例见 1. 能抽取什么）。`--clip` 下 `<fig>` 位置参数仍需提供，但会被忽略，示例中统一填 `1`。`--background` 默认 `auto`：论文自带深色底时保留，否则补白底；`transparent` 保持透明，让页面背景透出。
 
 `extract_fig.py` 与 `check_border.py` 会检查四边墨迹比例，超阈值（0.3%）即以退出码 3 报 WARN；`extract_svg.py` 负责渲染与 clip，SVG 的边界复检请配合 `check_border.py`。
 
@@ -200,6 +200,7 @@ python "$SKILL_DIR/scripts/check_border.py" path/to/images/
 - **自带质检**：PNG 提取后检查四边墨迹，异常以退出码 3 报 WARN；SVG 可用 `check_border.py` 复检；
 - **背景自动适配**：默认 `auto`，论文自带深色底时保留，否则补白底；需要透明可强制 `transparent`（深色页面会透出页面背景），也可强制 `white`；
 - **可复现**：纯本地脚本、无外部服务，可写进 CI，换论文或换版本后重跑；
+- **安全边界**：论文 PDF 属于第三方内容，只作定位与裁剪的数据读取；脚本不联网、不上传 PDF，外部命令以 argv 列表调用、不经 shell；
 - **多客户端**：同一份 skill 可装到 Claude Code、Codex、Cursor 等客户端。
 
 ## 6. 解决的常见抽图问题

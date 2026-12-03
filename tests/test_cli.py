@@ -1,4 +1,5 @@
 """CLI 端到端：退出码、输出文件、--clip 模式、check_border 行为。"""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -81,6 +82,17 @@ class TestExtractSvg:
         r = run("extract_svg.py", simple_pdf, "1", "1", out.with_suffix(".svg"),
                 "--clip", "90,90,410,210")
         assert r.returncode == 0, r.stdout + r.stderr
+
+    def test_out_path_metachars_not_executed(self, simple_pdf, tmp_path):
+        """回归（Socket 告警）：输出路径含 shell 元字符时按字面量处理，不得被 os.system 注入执行。"""
+        marker = Path.cwd() / f"pwned_{os.getpid()}"
+        if marker.exists():
+            marker.unlink()
+        out = tmp_path / f'fig"; touch {marker.name}; echo ".svg'
+        r = run("extract_svg.py", simple_pdf, "1", "1", out)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert out.exists()
+        assert not marker.exists()
 
 
 class TestCheckBorder:
