@@ -8,41 +8,15 @@
 
 ## 1. 能抽取什么
 
-| 类型 | 典型内容 | 定位方式 |
-|---|---|---|
-| Figure | 架构图、流程图、曲线图、实验对比图 | 自动识别 `Figure N:` 图注 |
-| Table | 实验结果表、消融表 | `--clip` 指定区域 |
-| Algorithm | 算法伪代码 | `--clip` 指定区域 |
-| Formula | 单条或连续多条公式 | `--clip` 指定区域 |
-| 其他 | 任意图区、特殊排版区域 | `--clip` |
+| 类型 | 典型内容 | 定位方式 | 示例 |
+|---|---|---|---|
+| Figure | 架构图、流程图、曲线图、实验对比图 | 自动识别 `Figure N:` 图注 | <a href="https://arxiv.org/abs/2205.14135" title="来源：FlashAttention"><img src="docs/comparison/flash-attention-figure1.svg" alt="Figure 示例，来自 FlashAttention" height="72"></a> |
+| Table | 实验结果表、消融表 | `--clip` 指定区域 | <a href="https://arxiv.org/abs/1707.06347" title="来源：PPO"><img src="docs/examples/ppo-table1.svg" alt="Table 示例，来自 PPO" height="72"></a> |
+| Algorithm | 算法伪代码 | `--clip` 指定区域 | <a href="https://arxiv.org/abs/1707.06347" title="来源：PPO"><img src="docs/examples/ppo-algorithm1.svg" alt="Algorithm 示例，来自 PPO" height="72"></a> |
+| Formula | 单条或连续多条公式 | `--clip` 指定区域 | <a href="https://arxiv.org/abs/1707.06347" title="来源：PPO"><img src="docs/examples/ppo-formulas-3-4.svg" alt="公式示例，来自 PPO" height="72"></a> |
+| 其他 | 任意图区、特殊排版区域 | `--clip` | — |
 
 Figure 有统一图注，可以自动锚定；其余类型用 `--clip` 框选（包含表头、框线与缩进，不包含图注）。所有类型都支持 SVG / PNG 与自动背景。
-
-架构图示例：FlashAttention（[arXiv:2205.14135](https://arxiv.org/abs/2205.14135)）Figure 1，抽取为 SVG（160 KB，矢量可缩放）。想与官方 JPG（1650×645，315 KB）对比，可点击[原图](docs/comparison/flashattn_banner.jpg)。
-
-<p align="center">
-<img src="docs/comparison/flash-attention-figure1.svg" alt="FlashAttention Figure 1 抽取结果" height="220"><br>
-<sub>Figure 1</sub>
-</p>
-
-表格、算法伪代码与公式示例（PPO 论文，[arXiv:1707.06347](https://arxiv.org/abs/1707.06347)）：
-
-<table>
-<tr>
-<td align="center">
-<img src="docs/examples/ppo-table1.svg" alt="Table 抽取结果" height="90"><br>
-<sub>Table 1</sub>
-</td>
-<td align="center">
-<img src="docs/examples/ppo-algorithm1.svg" alt="Algorithm 抽取结果" height="90"><br>
-<sub>Algorithm 1</sub>
-</td>
-<td align="center">
-<img src="docs/examples/ppo-formulas-3-4.svg" alt="公式抽取结果" height="90"><br>
-<sub>公式 (3)(4)</sub>
-</td>
-</tr>
-</table>
 
 <details>
 <summary><sub>抽取命令（可选，点击展开）</sub></summary>
@@ -62,7 +36,28 @@ python "$SKILL_DIR/scripts/extract_svg.py" ppo.pdf 2 3 ppo-formulas-3-4.svg --cl
 
 </details>
 
-## 2. 安装
+## 2. 主要优势
+
+<table>
+<tr>
+<td align="center">
+<a href="docs/comparison/flashattn_banner.jpg"><img src="docs/comparison/flashattn_banner.jpg" alt="官方 JPG" height="120"></a><br>
+<sub>官方 JPG：1650×645，315 KB（点击看原图）</sub>
+</td>
+<td align="center">
+<img src="docs/comparison/flash-attention-figure1.svg" alt="本技能抽取的 SVG" height="120"><br>
+<sub>本技能 SVG：160 KB（约官方 51%），矢量可缩放</sub>
+</td>
+</tr>
+</table>
+
+- **不止 Figure**：架构图、流程图、表格、算法伪代码、公式都能抽；
+- **矢量优先**：矢量内容输出 SVG，任意缩放不失真，体积通常也更小；
+- **裁切准确且可质检**：以 `Figure N:` 图注为锚点排除图注与正文，PNG 提取后检查四边墨迹，异常以退出码 3 报 WARN；
+- **背景自动适配**：默认 `auto`，论文深色底保留、否则补白底，也可强制 `white` / `transparent`；
+- **纯本地可复现**：不联网、不上传 PDF，外部命令以 argv 列表调用、不经 shell，可写进 CI。
+
+## 3. 安装
 
 需要 Node.js 22.20+，会按检测到的客户端自动安装：
 
@@ -81,7 +76,7 @@ npx skills add llm-paper-reading/pdf-figure-extract
 
 脚本以 macOS / Linux 为主；Windows 建议使用 WSL 并安装 poppler、librsvg，确保 `pdftocairo`、`rsvg-convert` 在 `PATH` 中。
 
-## 3. 使用
+## 4. 使用
 
 安装后对 agent 说「从论文抽取 Figure 2」即可自动触发；也可直接调脚本（脚本位于本 skill 目录的 `scripts/` 下）：
 
@@ -111,21 +106,13 @@ python "$SKILL_DIR/scripts/check_border.py" path/to/images/
 
 `extract_fig.py` 与 `check_border.py` 会在四边墨迹比例超阈值（0.3%）时以退出码 3 报 WARN；`extract_svg.py` 负责渲染与裁剪，SVG 边界用 `check_border.py` 复检。
 
-## 4. 工作原理
+## 5. 工作原理
 
 1. **caption 锚定**：以 `Figure N:` 图注文本行 bbox 为锚点，向「上」合并 image/vector 块并集作为图区，硬停在 caption 之前；表格、算法伪代码与公式用 `--clip` 跳过这一步；
 2. **安全边距**：PNG 模式注入 1.2% 边距（颜色跟随背景）后自检四边；SVG 模式检查 caption 命中与输出文件大小，边界用 `check_border.py` 复检；
 3. **背景感知**：边界检查以四角颜色估计背景，深色主题图不误报；`auto` 在论文自带深色底时保留，否则补白底。
 
 详细设计、已知坑与对策见 [skills/pdf-figure-extract/SKILL.md](skills/pdf-figure-extract/SKILL.md)。
-
-## 5. 主要优势
-
-- **不止 Figure**：架构图、流程图、表格、算法伪代码、公式都能抽；
-- **矢量优先**：矢量内容输出 SVG，任意缩放不失真；
-- **裁切准确且可质检**：以 `Figure N:` 图注为锚点排除图注与正文，PNG 提取后检查四边墨迹，异常以退出码 3 报 WARN；
-- **背景自动适配**：默认 `auto`，论文深色底保留、否则补白底，也可强制 `white` / `transparent`；
-- **纯本地可复现**：不联网、不上传 PDF，外部命令以 argv 列表调用、不经 shell，可写进 CI。
 
 ## 6. 解决的常见抽图问题
 
