@@ -11,47 +11,35 @@
 | 类型 | 典型内容 | 定位方式 |
 |---|---|---|
 | Figure | 架构图、流程图、曲线图、实验对比图 | 自动识别 `Figure N:` 图注 |
-| Table | 实验结果表、消融表 | `--clip` 指定区域（含表头与横线，不含 caption） |
-| Algorithm | 算法伪代码、流程伪代码 | `--clip` 指定区域（含缩进、数学符号与上下框线） |
-| Formula | 单条公式，或连续多条公式合并成一张图 | `--clip` 指定区域 |
+| Table | 实验结果表、消融表 | `--clip` 指定区域 |
+| Algorithm | 算法伪代码 | `--clip` 指定区域 |
+| Formula | 单条或连续多条公式 | `--clip` 指定区域 |
 | 其他 | 任意图区、特殊排版区域 | `--clip` |
 
-Figure 有统一图注，可以自动锚定；表格、算法伪代码和公式没有固定格式，用 `--clip` 精确框选即可，都支持 SVG / PNG 与自动背景。
+Figure 有统一图注，可以自动锚定；其余类型用 `--clip` 框选（包含表头、框线与缩进，不包含图注）。所有类型都支持 SVG / PNG 与自动背景。
 
-### 1.1 架构图
+架构图示例：FlashAttention（[arXiv:2205.14135](https://arxiv.org/abs/2205.14135)）Figure 1，抽取为 SVG（160 KB，矢量可缩放）。想与官方 JPG（1650×645，315 KB）对比，可点击[原图](docs/comparison/flashattn_banner.jpg)。
 
-以 **FlashAttention**（[arXiv:2205.14135](https://arxiv.org/abs/2205.14135)）为例，官方仓库 README 的 `flashattn_banner.jpg` 就是论文 Figure 1：
+<p align="center">
+<img src="docs/comparison/flash-attention-figure1.svg" alt="FlashAttention Figure 1 抽取结果" height="220"><br>
+<sub>Figure 1</sub>
+</p>
 
-<table>
-<tr>
-<td width="50%" align="center">
-<img src="docs/comparison/flashattn_banner.jpg" alt="官方仓库 JPG" height="200"><br>
-<sub>官方 JPG：1650×645，315 KB</sub>
-</td>
-<td width="50%" align="center">
-<img src="docs/comparison/flash-attention-figure1.svg" alt="本技能抽取的 SVG" height="200"><br>
-<sub>本技能 SVG：160 KB（约官方 51%）· 矢量可缩放</sub>
-</td>
-</tr>
-</table>
-
-### 1.2 表格、伪代码与公式
-
-表格、算法伪代码和公式没有 `Figure N:` 图注，用 `--clip` 框选即可。示例来自 PPO 论文（[arXiv:1707.06347](https://arxiv.org/abs/1707.06347)），`$SKILL_DIR` 指 skill 安装目录：
+表格、算法伪代码与公式示例（PPO 论文，[arXiv:1707.06347](https://arxiv.org/abs/1707.06347)）：
 
 <table>
 <tr>
 <td align="center">
-<img src="docs/examples/ppo-table1.svg" alt="Table 示例抽取结果" height="90"><br>
-<sub>Table 示例</sub>
+<img src="docs/examples/ppo-table1.svg" alt="Table 抽取结果" height="90"><br>
+<sub>Table 1</sub>
 </td>
 <td align="center">
-<img src="docs/examples/ppo-algorithm1.svg" alt="Algorithm 示例抽取结果" height="90"><br>
-<sub>Algorithm 示例</sub>
+<img src="docs/examples/ppo-algorithm1.svg" alt="Algorithm 抽取结果" height="90"><br>
+<sub>Algorithm 1</sub>
 </td>
 <td align="center">
-<img src="docs/examples/ppo-formulas-3-4.svg" alt="公式示例抽取结果" height="90"><br>
-<sub>公式示例</sub>
+<img src="docs/examples/ppo-formulas-3-4.svg" alt="公式抽取结果" height="90"><br>
+<sub>公式 (3)(4)</sub>
 </td>
 </tr>
 </table>
@@ -62,13 +50,13 @@ Figure 有统一图注，可以自动锚定；表格、算法伪代码和公式�
 ```bash
 curl -sL -o ppo.pdf "https://arxiv.org/pdf/1707.06347"
 
-# Algorithm 示例（第 5 页）
+# Algorithm 1（第 5 页）
 python "$SKILL_DIR/scripts/extract_svg.py" ppo.pdf 5 1 ppo-algorithm1.svg --clip "60,455,535,600"
 
-# Table 示例（第 6 页；上界要留出表头）
+# Table 1（第 6 页；上界要留出表头）
 python "$SKILL_DIR/scripts/extract_svg.py" ppo.pdf 6 1 ppo-table1.svg --clip "165,370,430,547"
 
-# 公式示例（第 2 页；合并为一个 SVG，右侧编号不包含在 clip 内）
+# 公式 (3)(4)（第 2 页；合并为一个 SVG，右侧编号不包含在 clip 内）
 python "$SKILL_DIR/scripts/extract_svg.py" ppo.pdf 2 3 ppo-formulas-3-4.svg --clip "185,446,410,509"
 ```
 
@@ -76,74 +64,13 @@ python "$SKILL_DIR/scripts/extract_svg.py" ppo.pdf 2 3 ppo-formulas-3-4.svg --cl
 
 ## 2. 安装
 
-### 2.1 安装方式
-
-> 推荐用 skills CLI 一条命令安装，会自动识别已安装的客户端。需要 Node.js 22.20+。
+需要 Node.js 22.20+，会按检测到的客户端自动安装：
 
 ```bash
-# 交互式安装
 npx skills add llm-paper-reading/pdf-figure-extract
 ```
 
-<details>
-<summary>通过 Claude Code 插件</summary>
-
-```bash
-claude plugin marketplace add llm-paper-reading/pdf-figure-extract
-claude plugin install pdf-figure-extract@llm-paper-reading-skills
-```
-
-也可在 Claude Code 会话内一步完成：
-
-```text
-/plugin install pdf-figure-extract --marketplace llm-paper-reading/pdf-figure-extract
-```
-
-</details>
-
-<details>
-<summary>从源码安装</summary>
-
-```bash
-git clone https://github.com/llm-paper-reading/pdf-figure-extract.git
-cd pdf-figure-extract
-
-# 默认装给 Claude Code（用户级软链接）
-./install.sh
-
-# 装给 Codex / Cursor 等（~/.agents/skills）
-./install.sh -a codex
-
-# 同时装给多个客户端；-p 装到当前项目；--copy 复制而非软链
-./install.sh -a claude-code,codex
-cd your-project && /path/to/pdf-figure-extract/install.sh -p -a claude-code
-
-# 查看目标路径或覆盖已存在安装
-./install.sh --list
-./install.sh --force
-```
-
-手动软链等价写法：
-
-```bash
-mkdir -p ~/.claude/skills ~/.agents/skills
-
-# Claude Code
-ln -s "$PWD/skills/pdf-figure-extract" ~/.claude/skills/pdf-figure-extract
-# Codex / Cursor / Cline 等
-ln -s "$PWD/skills/pdf-figure-extract" ~/.agents/skills/pdf-figure-extract
-```
-
-</details>
-
-<details>
-<summary>手动放入项目</summary>
-
-把 `skills/pdf-figure-extract/` 整个目录复制到项目的 `.claude/skills/` 或 `.agents/skills/` 下即可，目录名保持 `pdf-figure-extract`。
-
-</details>
-
-### 2.2 依赖
+### 依赖
 
 | 依赖 | 用途 | 安装 |
 |---|---|---|
@@ -162,7 +89,7 @@ ln -s "$PWD/skills/pdf-figure-extract" ~/.agents/skills/pdf-figure-extract
 cd /tmp && mkdir work && cd work
 curl -sL -o paper.pdf "https://arxiv.org/pdf/2205.14135"
 
-# 换成你的安装路径（skills CLI 与插件安装位置不同）
+# 换成你的安装路径
 SKILL_DIR=~/.claude/skills/pdf-figure-extract
 
 # 矢量图 → SVG（推荐，任意缩放不失真）
@@ -180,9 +107,9 @@ python "$SKILL_DIR/scripts/extract_svg.py" vllm.pdf 5 5 fig5.svg --clip "318,40,
 python "$SKILL_DIR/scripts/check_border.py" path/to/images/
 ```
 
-自动锚定只支持 `Figure N:` 图注；表格、算法伪代码和公式没有统一的图注结构，用 `--clip` 显式指定区域即可（示例见 1. 能抽取什么）。`--clip` 下 `<fig>` 位置参数仍需提供，但会被忽略，示例中统一填 `1`。`--background` 默认 `auto`：论文自带深色底时保留，否则补白底；`transparent` 保持透明，让页面背景透出。
+自动锚定只支持 `Figure N:` 图注；表格、算法伪代码和公式用 `--clip` 指定区域（示例见第 1 节），此时 `<fig>` 位置参数仍需提供但会被忽略，统一填 `1`。`--background` 默认 `auto`：论文自带深色底时保留，否则补白底；`transparent` 保持透明。
 
-`extract_fig.py` 与 `check_border.py` 会检查四边墨迹比例，超阈值（0.3%）即以退出码 3 报 WARN；`extract_svg.py` 负责渲染与 clip，SVG 的边界复检请配合 `check_border.py`。
+`extract_fig.py` 与 `check_border.py` 会在四边墨迹比例超阈值（0.3%）时以退出码 3 报 WARN；`extract_svg.py` 负责渲染与裁剪，SVG 边界用 `check_border.py` 复检。
 
 ## 4. 工作原理
 
@@ -195,13 +122,10 @@ python "$SKILL_DIR/scripts/check_border.py" path/to/images/
 ## 5. 主要优势
 
 - **不止 Figure**：架构图、流程图、表格、算法伪代码、公式都能抽；
-- **矢量优先**：矢量内容输出 SVG，任意缩放不失真（若 PDF 内的图本身是位图，SVG 会内嵌原图，放大仍受其分辨率限制）；
-- **裁切准确**：以 `Figure N:` 图注为锚点，自动排除图注、正文与页眉；
-- **自带质检**：PNG 提取后检查四边墨迹，异常以退出码 3 报 WARN；SVG 可用 `check_border.py` 复检；
-- **背景自动适配**：默认 `auto`，论文自带深色底时保留，否则补白底；需要透明可强制 `transparent`（深色页面会透出页面背景），也可强制 `white`；
-- **可复现**：纯本地脚本、无外部服务，可写进 CI，换论文或换版本后重跑；
-- **安全边界**：论文 PDF 属于第三方内容，只作定位与裁剪的数据读取；脚本不联网、不上传 PDF，外部命令以 argv 列表调用、不经 shell；
-- **多客户端**：同一份 skill 可装到 Claude Code、Codex、Cursor 等客户端。
+- **矢量优先**：矢量内容输出 SVG，任意缩放不失真；
+- **裁切准确且可质检**：以 `Figure N:` 图注为锚点排除图注与正文，PNG 提取后检查四边墨迹，异常以退出码 3 报 WARN；
+- **背景自动适配**：默认 `auto`，论文深色底保留、否则补白底，也可强制 `white` / `transparent`；
+- **纯本地可复现**：不联网、不上传 PDF，外部命令以 argv 列表调用、不经 shell，可写进 CI。
 
 ## 6. 解决的常见抽图问题
 
