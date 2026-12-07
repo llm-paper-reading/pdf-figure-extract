@@ -1,0 +1,10 @@
+# 背景画廊清单：<pdf> <page> <fig> [clip x0,y0,x1,y1]
+# 相对路径按本文件所在目录解析。下载示例 PDF：
+#   curl -sL -o /tmp/fa.pdf      https://arxiv.org/pdf/2205.14135
+#   curl -sL -o /tmp/ppo.pdf     https://arxiv.org/pdf/1707.06347
+
+# FlashAttention Figure 1（单栏，自动白底）
+/tmp/fa.pdf 2 1
+
+# PPO Algorithm 1（算法伪代码，深色页面上需有底色）
+/tmp/ppo.pdf 5 1 60,455,535,600
