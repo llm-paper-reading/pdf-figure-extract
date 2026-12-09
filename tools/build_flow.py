@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-W, H = 1600, 690
+W, H = 1600, 820
 INK = '#0f172a'
 MUTED = '#64748b'
 BORDER = '#dbe3ee'
@@ -54,6 +54,14 @@ ROWS = [
          meta='公式 · PPO · 第 2 页 · 225 × 63 pt',
          out='docs/examples/ppo-formulas-3-4.svg',
          clip=(185, 446, 410, 509)),
+]
+
+# Bottom strip: four advantages, adapted from the project banner.
+ADVANTAGES = [
+    ('精准抽取', '智能识别，精确定位目标区域', '#4f46e5', 'target'),
+    ('保持完整', '保留原始样式与细节', '#0d9488', 'image'),
+    ('支持多种内容', '插图、表格、公式、伪代码', '#d97706', 'grid'),
+    ('多格式输出', '导出为 SVG 矢量或 PNG 位图', '#db2777', 'file'),
 ]
 
 # Left pile: four pages overlap into roughly two page heights. Alternating
@@ -105,6 +113,41 @@ def file_kb(path):
     return f'{Path(path).stat().st_size / 1024:.0f} KB'
 
 
+def advantage_icon(kind, x, y, color):
+    """Return line-icon paths inside a 46 x 46 box whose top-left is (x, y)."""
+    cx, cy = x + 23, y + 23
+    s = f'fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+    if kind == 'target':
+        return [
+            f'<circle cx="{cx}" cy="{cy}" r="11" {s}/>',
+            f'<circle cx="{cx}" cy="{cy}" r="4" {s}/>',
+            f'<path d="M{cx},{cy - 16} V{cy - 7} M{cx},{cy + 7} V{cy + 16} '
+            f'M{cx - 16},{cy} H{cx - 7} M{cx + 7},{cy} H{cx + 16}" {s}/>',
+        ]
+    if kind == 'image':
+        return [
+            f'<rect x="{x + 9}" y="{y + 11}" width="28" height="24" rx="4" {s}/>',
+            f'<circle cx="{x + 17}" cy="{y + 19}" r="2.6" {s}/>',
+            f'<path d="M{x + 11},{y + 33} L{x + 21},{y + 23} L{x + 28},{y + 30} '
+            f'L{x + 32},{y + 26} L{x + 35},{y + 29}" {s}/>',
+        ]
+    if kind == 'grid':
+        return [
+            f'<rect x="{x + 9}" y="{y + 9}" width="28" height="28" rx="4" {s}/>',
+            f'<path d="M{x + 9},{y + 18.3} H{x + 37} M{x + 9},{y + 27.6} H{x + 37} '
+            f'M{x + 18.3},{y + 9} V{y + 37} M{x + 27.6},{y + 9} V{y + 37}" {s}/>',
+        ]
+    if kind == 'file':
+        return [
+            f'<path d="M{x + 13},{y + 8} H{x + 27} L{x + 34},{y + 15} V{y + 38} '
+            f'H{x + 13} Z" {s}/>',
+            f'<path d="M{x + 27},{y + 8} V{y + 15} H{x + 34}" {s}/>',
+            f'<path d="M{x + 17.5},{y + 23} H{x + 29.5} M{x + 17.5},{y + 29} '
+            f'H{x + 29.5}" {s}/>',
+        ]
+    raise ValueError(f'unknown icon: {kind}')
+
+
 def build(pages_dir, out_path):
     parts = []
     a = parts.append
@@ -112,7 +155,8 @@ def build(pages_dir, out_path):
     a(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
       f'width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
     a('<title>pdf-figure-extract 全流程</title>')
-    a('<desc>左侧为四个 PDF 原文页面叠成的纸堆，右侧为对应的 SVG 抽取结果，编号一一对应。</desc>')
+    a('<desc>左侧为四个 PDF 原文页面叠成的纸堆，右侧为对应的 SVG 抽取结果，编号一一对应；'
+      '底部为精准抽取、保持完整、支持多种内容、多格式输出四项优势。</desc>')
     a(f'<rect width="{W}" height="{H}" fill="{BG}"/>')
 
     # header
@@ -138,11 +182,15 @@ def build(pages_dir, out_path):
     a(f'<line x1="64" y1="160" x2="360" y2="160" stroke="{BORDER}"/>')
     a(f'<line x1="576" y1="160" x2="1536" y2="160" stroke="{BORDER}"/>')
 
-    # arrow markers
+    # central process arrow: a light track into a small chevron head
+    yy = 415
+    ax0, ax1 = 396, 552
+
     a('<defs>')
-    a('<marker id="fm-arrow-flow" viewBox="0 0 10 10" refX="8.5" refY="5" '
-      'markerWidth="8" markerHeight="8" orient="auto">'
-      '<path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>')
+    a(f'<linearGradient id="fm-arrow-line" gradientUnits="userSpaceOnUse" '
+      f'x1="{ax0}" y1="0" x2="{ax1}" y2="0">'
+      f'<stop offset="0" stop-color="#cbd5e1"/>'
+      f'<stop offset="1" stop-color="#0d9488"/></linearGradient>')
     a('</defs>')
 
     # left pile: page renders, numbered tabs stay visible in the exposed top strips
@@ -170,12 +218,13 @@ def build(pages_dir, out_path):
         a('</g>')
 
     # central process arrow
-    yy = 415
-    a(f'<path d="M380,{yy} L548,{yy}" fill="none" stroke="#94a3b8" stroke-width="2.5" '
-      f'marker-end="url(#fm-arrow-flow)"/>')
-    a(f'<text x="464" y="{yy - 14}" font-size="14" font-weight="600" fill="{MUTED}" '
-      f'text-anchor="middle">抽取</text>')
-    a(f'<text x="464" y="{yy + 22}" font-size="10" fill="#94a3b8" '
+    a(f'<line x1="{ax0}" y1="{yy}" x2="{ax1 - 8}" y2="{yy}" '
+      f'stroke="url(#fm-arrow-line)" stroke-width="2" stroke-linecap="round"/>')
+    a(f'<path d="M{ax1 - 12},{yy - 7} L{ax1},{yy} L{ax1 - 12},{yy + 7} Z" fill="#0d9488"/>')
+    a(f'<circle cx="{ax0}" cy="{yy}" r="3" fill="#cbd5e1"/>')
+    a(f'<text x="{(ax0 + ax1) / 2:.0f}" y="{yy - 18}" font-size="13" font-weight="600" '
+      f'fill="#475569" text-anchor="middle" letter-spacing="1">抽取</text>')
+    a(f'<text x="{(ax0 + ax1) / 2:.0f}" y="{yy + 34}" font-size="10" fill="#94a3b8" '
       f'text-anchor="middle">PyMuPDF + pdftocairo</text>')
 
     # output cards, two by two
@@ -207,6 +256,21 @@ def build(pages_dir, out_path):
         a(f'<g transform="translate({ox:.2f},{oy:.2f}) scale({sc:.6f})">{content}</g>')
         a(f'<rect x="{ox:.2f}" y="{oy:.2f}" width="{w2:.2f}" height="{h2:.2f}" '
           f'fill="none" stroke="#e2e8f0" stroke-width="0.8"/>')
+
+    # bottom advantage strip
+    sep_y = H - 122
+    a(f'<line x1="64" y1="{sep_y}" x2="{W - 64}" y2="{sep_y}" stroke="{BORDER}"/>')
+    col_w = (W - 128) / 4
+    for i, (title, sub, color, kind) in enumerate(ADVANTAGES):
+        x = 64 + i * col_w
+        y = sep_y + 26
+        a(f'<rect x="{x:.1f}" y="{y}" width="46" height="46" rx="12" '
+          f'fill="{color}" fill-opacity="0.10"/>')
+        parts.extend(advantage_icon(kind, x, y, color))
+        a(f'<text x="{x + 60:.1f}" y="{y + 20}" font-size="15" font-weight="700" '
+          f'fill="{INK}">{title}</text>')
+        a(f'<text x="{x + 60:.1f}" y="{y + 40}" font-size="11.5" '
+          f'fill="{MUTED}">{sub}</text>')
 
     a('</svg>')
 
